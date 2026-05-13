@@ -80,14 +80,19 @@ VALID_EVENTS=(PermissionRequest Notification Stop StopFailure)
 declare -a ENABLED_EVENTS ENABLED_WAVS SKIPPED
 
 for evt in "${VALID_EVENTS[@]}"; do
-    wav="$(jq -r --arg e "$evt" '.events[$e] // "__MISSING__"' "$CONFIG_FILE")"
-    if [ "$wav" = "__MISSING__" ]; then
+    if ! jq -e --arg e "$evt" '.events[$e]' "$CONFIG_FILE" >/dev/null 2>&1; then
         SKIPPED+=("${evt}: not in config")
         continue
     fi
-    if [ "$wav" = "null" ] || [ -z "$wav" ]; then
-        SKIPPED+=("${evt}: disabled (null)")
+    enabled="$(jq -r --arg e "$evt" '.events[$e].enabled' "$CONFIG_FILE")"
+    if [ "$enabled" != "true" ]; then
+        SKIPPED+=("${evt}: disabled (enabled=false)")
         continue
+    fi
+    wav="$(jq -r --arg e "$evt" '.events[$e].sound // ""' "$CONFIG_FILE")"
+    if [ -z "$wav" ] || [ "$wav" = "null" ]; then
+        echo "ERROR: ${evt} is enabled but 'sound' is empty" >&2
+        exit 1
     fi
     if [ ! -f "${SOUNDS_SRC}/${wav}" ]; then
         echo "ERROR: sound file not found for ${evt}: ${wav} (looked in ${SOUNDS_SRC})" >&2

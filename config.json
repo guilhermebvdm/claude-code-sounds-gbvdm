@@ -1,15 +1,21 @@
 {
-  "_comment": "Pick any .wav from the sounds/ folder for each event. Set a value to null to disable that event. The installer validates that each referenced .wav exists before applying. See README.md for a description of each event.",
-  "_available_events": [
-    "PermissionRequest",
-    "Notification",
-    "Stop",
-    "StopFailure"
-  ],
+  "_comment": "Edit 'enabled' (true/false) to turn each event on/off, and 'sound' to pick any .wav from the sounds/ folder. The installer validates that each referenced .wav exists. See README.md for what each event means.",
   "events": {
-    "PermissionRequest": "ui_refresh-feed.wav",
-    "Notification": "navigation_backward-selection-minimal.wav",
-    "Stop": "navigation_selection-complete-celebration.wav",
-    "StopFailure": "alert_error-02.wav"
+    "PermissionRequest": {
+      "enabled": true,
+      "sound": "ui_refresh-feed.wav"
+    },
+    "Notification": {
+      "enabled": true,
+      "sound": "navigation_backward-selection-minimal.wav"
+    },
+    "Stop": {
+      "enabled": true,
+      "sound": "navigation_selection-complete-celebration.wav"
+    },
+    "StopFailure": {
+      "enabled": true,
+      "sound": "alert_error-02.wav"
+    }
   }
 }

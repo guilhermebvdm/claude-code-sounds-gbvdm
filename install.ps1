@@ -40,10 +40,15 @@ foreach ($evt in $validEvents) {
         $skipped += "${evt}: not in config"
         continue
     }
-    $wav = $config.events.$evt
-    if ($null -eq $wav -or $wav -eq "") {
-        $skipped += "${evt}: disabled (null)"
+    $entry = $config.events.$evt
+    if (-not $entry.enabled) {
+        $skipped += "${evt}: disabled (enabled=false)"
         continue
+    }
+    $wav = $entry.sound
+    if ($null -eq $wav -or $wav -eq "") {
+        Write-Error "${evt} is enabled but 'sound' is empty"
+        exit 1
     }
     $wavPath = Join-Path $SoundsSource $wav
     if (-not (Test-Path $wavPath)) {

@@ -51,25 +51,25 @@ bash install.sh
 
 ## Customize
 
-Edit [`config.json`](./config.json) before running the installer. The default mapping is:
+Edit [`config.json`](./config.json) before running the installer. Each event has two fields: `enabled` (true/false) and `sound` (any filename from `sounds/`).
 
 ```json
 {
   "events": {
-    "PermissionRequest": "ui_refresh-feed.wav",
-    "Notification": "navigation_backward-selection-minimal.wav",
-    "Stop": "navigation_selection-complete-celebration.wav",
-    "StopFailure": "alert_error-02.wav"
+    "PermissionRequest": { "enabled": true, "sound": "ui_refresh-feed.wav" },
+    "Notification":      { "enabled": true, "sound": "navigation_backward-selection-minimal.wav" },
+    "Stop":              { "enabled": true, "sound": "navigation_selection-complete-celebration.wav" },
+    "StopFailure":       { "enabled": true, "sound": "alert_error-02.wav" }
   }
 }
 ```
 
-**Pick a different sound:** change the filename to any `.wav` in [`sounds/`](./sounds/). The installer validates that the file exists before applying.
+**Pick a different sound:** change `sound` to any `.wav` in [`sounds/`](./sounds/). The installer validates that the file exists before applying.
 
-**Disable an event:** set its value to `null`. The installer skips it.
+**Disable an event:** set `enabled` to `false`. The installer skips it (the `sound` field is preserved, so re-enabling is one flag flip away).
 
 ```json
-{ "events": { "StopFailure": null } }
+{ "events": { "StopFailure": { "enabled": false, "sound": "alert_error-02.wav" } } }
 ```
 
 **Re-run anytime:** running the installer again overwrites the 4 hooks in `settings.json` (other settings are preserved, plus a timestamped backup is created on every run).
