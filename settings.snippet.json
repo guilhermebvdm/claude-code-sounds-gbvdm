@@ -1,0 +1,59 @@
+{
+  "_comment": "Manual install reference. Replace YOUR_USERNAME and adjust the .wav path for your OS. The installer scripts do this automatically.",
+  "_paths": {
+    "windows": "C:\\Users\\YOUR_USERNAME\\.claude\\sounds\\claude-code-sounds-gbvdm\\",
+    "macos_linux": "/home/YOUR_USERNAME/.claude/sounds/claude-code-sounds-gbvdm/"
+  },
+  "_commands": {
+    "windows": "powershell -NoProfile -Command \"(New-Object Media.SoundPlayer 'PATH').PlaySync()\"",
+    "macos": "afplay 'PATH'",
+    "linux_pulseaudio": "paplay 'PATH'",
+    "linux_alsa": "aplay -q 'PATH'"
+  },
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"(New-Object Media.SoundPlayer 'C:\\Users\\YOUR_USERNAME\\.claude\\sounds\\claude-code-sounds-gbvdm\\notification_ambient.wav').PlaySync()\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"(New-Object Media.SoundPlayer 'C:\\Users\\YOUR_USERNAME\\.claude\\sounds\\claude-code-sounds-gbvdm\\navigation_backward-selection-minimal.wav').PlaySync()\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"(New-Object Media.SoundPlayer 'C:\\Users\\YOUR_USERNAME\\.claude\\sounds\\claude-code-sounds-gbvdm\\navigation_selection-complete-celebration.wav').PlaySync()\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"(New-Object Media.SoundPlayer 'C:\\Users\\YOUR_USERNAME\\.claude\\sounds\\claude-code-sounds-gbvdm\\alert_error-02.wav').PlaySync()\"",
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
