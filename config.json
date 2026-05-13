@@ -1,0 +1,15 @@
+{
+  "_comment": "Pick any .wav from the sounds/ folder for each event. Set a value to null to disable that event. The installer validates that each referenced .wav exists before applying. See README.md for a description of each event.",
+  "_available_events": [
+    "PermissionRequest",
+    "Notification",
+    "Stop",
+    "StopFailure"
+  ],
+  "events": {
+    "PermissionRequest": "ui_refresh-feed.wav",
+    "Notification": "navigation_backward-selection-minimal.wav",
+    "Stop": "navigation_selection-complete-celebration.wav",
+    "StopFailure": "alert_error-02.wav"
+  }
+}

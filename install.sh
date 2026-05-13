@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 # Installs Claude Code sound hooks on macOS / Linux.
-# Detects the OS, picks the right audio player, prompts for confirmation,
-# then copies 4 .wav files to ~/.claude/sounds/claude-code-sounds-gbvdm/
-# and merges 4 hooks into ~/.claude/settings.json.
+# Reads config.json (mapping events -> .wav filenames in sounds/), copies
+# sounds/ into ~/.claude/sounds/claude-code-sounds-gbvdm/, and merges hooks
+# into ~/.claude/settings.json. Set a value to null in config.json to skip
+# that event.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${SCRIPT_DIR}/config.json"
+SOUNDS_SRC="${SCRIPT_DIR}/sounds"
 CLAUDE_DIR="${HOME}/.claude"
-SOUNDS_DIR="${CLAUDE_DIR}/sounds/claude-code-sounds-gbvdm"
+SOUNDS_DEST="${CLAUDE_DIR}/sounds/claude-code-sounds-gbvdm"
 SETTINGS="${CLAUDE_DIR}/settings.json"
+
+# --- Detect OS + audio player ---------------------------------------------
 
 OS_NAME="$(uname -s)"
 case "$OS_NAME" in
@@ -50,7 +55,7 @@ esac
 
 if ! command -v jq >/dev/null 2>&1; then
     cat >&2 <<EOF
-ERROR: 'jq' is required to merge settings.json safely.
+ERROR: 'jq' is required to read config.json and merge settings.json.
   macOS:   brew install jq
   Ubuntu:  sudo apt install jq
   Fedora:  sudo dnf install jq
@@ -58,6 +63,43 @@ ERROR: 'jq' is required to merge settings.json safely.
 EOF
     exit 1
 fi
+
+# --- Load and validate config ----------------------------------------------
+
+if [ ! -f "$CONFIG_FILE" ]; then
+    echo "ERROR: config.json not found at $CONFIG_FILE" >&2
+    exit 1
+fi
+
+if ! jq -e '.events' "$CONFIG_FILE" >/dev/null 2>&1; then
+    echo "ERROR: config.json missing 'events' object" >&2
+    exit 1
+fi
+
+VALID_EVENTS=(PermissionRequest Notification Stop StopFailure)
+declare -a ENABLED_EVENTS ENABLED_WAVS SKIPPED
+
+for evt in "${VALID_EVENTS[@]}"; do
+    wav="$(jq -r --arg e "$evt" '.events[$e] // "__MISSING__"' "$CONFIG_FILE")"
+    if [ "$wav" = "__MISSING__" ]; then
+        SKIPPED+=("${evt}: not in config")
+        continue
+    fi
+    if [ "$wav" = "null" ] || [ -z "$wav" ]; then
+        SKIPPED+=("${evt}: disabled (null)")
+        continue
+    fi
+    if [ ! -f "${SOUNDS_SRC}/${wav}" ]; then
+        echo "ERROR: sound file not found for ${evt}: ${wav} (looked in ${SOUNDS_SRC})" >&2
+        exit 1
+    fi
+    ENABLED_EVENTS+=("$evt")
+    ENABLED_WAVS+=("$wav")
+done
+
+total_wavs=$(find "$SOUNDS_SRC" -maxdepth 1 -name '*.wav' | wc -l | tr -d ' ')
+
+# --- Show plan and confirm -------------------------------------------------
 
 cat <<EOF
 
@@ -67,14 +109,29 @@ Claude Code Sound Hooks - Installer
 Detected OS:        ${OS_LABEL} (${OS_NAME})
 Audio player:       ${PLAYER_LABEL}
 Claude config dir:  ${CLAUDE_DIR}
-Sounds destination: ${SOUNDS_DIR}
+Sounds destination: ${SOUNDS_DEST}
 Settings file:      ${SETTINGS}
 
+Event mapping (from config.json):
+EOF
+
+for i in "${!ENABLED_EVENTS[@]}"; do
+    printf "  %-18s -> %s\n" "${ENABLED_EVENTS[$i]}" "${ENABLED_WAVS[$i]}"
+done
+
+if [ "${#SKIPPED[@]}" -gt 0 ]; then
+    echo ""
+    echo "Skipped events:"
+    for s in "${SKIPPED[@]}"; do echo "  $s"; done
+fi
+
+cat <<EOF
+
 This installer will:
-  1. Create ${SOUNDS_DIR}
-  2. Copy 4 .wav files there
+  1. Create ${SOUNDS_DEST}
+  2. Copy ${total_wavs} .wav files there
   3. Backup current settings.json (if any)
-  4. Merge 4 hooks into settings.json (preserves existing keys)
+  4. Merge ${#ENABLED_EVENTS[@]} hook(s) into settings.json (preserves existing keys)
 
 EOF
 
@@ -84,10 +141,11 @@ case "${resp:-Y}" in
     *) echo "Aborted."; exit 1 ;;
 esac
 
-mkdir -p "$CLAUDE_DIR" "$SOUNDS_DIR"
-cp "${SCRIPT_DIR}/sounds/"*.wav "${SOUNDS_DIR}/"
-wav_count=$(find "$SOUNDS_DIR" -maxdepth 1 -name '*.wav' | wc -l | tr -d ' ')
-echo "[OK] Copied ${wav_count} .wav files to ${SOUNDS_DIR}"
+# --- Apply -----------------------------------------------------------------
+
+mkdir -p "$CLAUDE_DIR" "$SOUNDS_DEST"
+cp "${SOUNDS_SRC}/"*.wav "${SOUNDS_DEST}/"
+echo "[OK] Copied ${total_wavs} .wav files to ${SOUNDS_DEST}"
 
 if [ -f "$SETTINGS" ]; then
     backup="${SETTINGS}.bak-$(date +%Y%m%d-%H%M%S)"
@@ -98,33 +156,22 @@ else
     echo "[INFO] settings.json did not exist; created an empty one."
 fi
 
-build_cmd() {
-    # Outputs the shell command string to play a given .wav.
-    # Path is single-quoted so spaces are safe.
-    printf "%s '%s/%s'" "$PLAYER_BIN" "$SOUNDS_DIR" "$1"
-}
-
-P_CMD="$(build_cmd "notification_ambient.wav")"
-N_CMD="$(build_cmd "navigation_backward-selection-minimal.wav")"
-S_CMD="$(build_cmd "navigation_selection-complete-celebration.wav")"
-F_CMD="$(build_cmd "alert_error-02.wav")"
+# Build a jq filter that assigns each enabled event in turn.
+filter='.hooks = (.hooks // {})'
+args=()
+for i in "${!ENABLED_EVENTS[@]}"; do
+    evt="${ENABLED_EVENTS[$i]}"
+    wav="${ENABLED_WAVS[$i]}"
+    cmd_value="${PLAYER_BIN} '${SOUNDS_DEST}/${wav}'"
+    var="cmd_${i}"
+    filter+=" | .hooks.\"${evt}\" = [{hooks:[{type:\"command\", command:\$${var}, async:true}]}]"
+    args+=(--arg "$var" "$cmd_value")
+done
 
 tmp="$(mktemp)"
-jq \
-  --arg p "$P_CMD" \
-  --arg n "$N_CMD" \
-  --arg s "$S_CMD" \
-  --arg f "$F_CMD" \
-  '
-    .hooks = (.hooks // {}) |
-    .hooks.PermissionRequest = [{hooks:[{type:"command", command:$p, async:true}]}] |
-    .hooks.Notification      = [{hooks:[{type:"command", command:$n, async:true}]}] |
-    .hooks.Stop              = [{hooks:[{type:"command", command:$s, async:true}]}] |
-    .hooks.StopFailure       = [{hooks:[{type:"command", command:$f, async:true}]}]
-  ' "$SETTINGS" > "$tmp"
-
+jq "${args[@]}" "$filter" "$SETTINGS" > "$tmp"
 mv "$tmp" "$SETTINGS"
-echo "[OK] Merged 4 hooks into ${SETTINGS}"
+echo "[OK] Merged ${#ENABLED_EVENTS[@]} hook(s) into ${SETTINGS}"
 
 cat <<EOF
 
@@ -133,6 +180,5 @@ cat <<EOF
 Next steps:
   1. Open Claude Code
   2. Type '/hooks' and press Enter; close the menu with Esc
-     (this reloads the config without restarting)
   3. Sounds will fire on the next event
 EOF

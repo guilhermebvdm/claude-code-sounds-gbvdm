@@ -2,15 +2,18 @@
 
 ## Sound files (`sounds/*.wav`)
 
-The four `.wav` files bundled in this repository are part of the **Material
-Design Sound Resources** authored by Google.
+The 40 `.wav` files bundled in this repository are the complete **Material
+Design Sound Resources** library authored by Google, distributed across four
+original categories:
 
-| File | Original category |
-|---|---|
-| `notification_ambient.wav` | Alerts and Notifications |
-| `navigation_backward-selection-minimal.wav` | Primary System Sounds |
-| `navigation_selection-complete-celebration.wav` | Primary System Sounds |
-| `alert_error-02.wav` | Secondary System Sounds |
+| Category | Count | Example files |
+|---|---|---|
+| Hero Sounds | 6 | `hero_decorative-celebration-01..03.wav`, `hero_simple-celebration-01..03.wav` |
+| Alerts and Notifications | 10 | `alarm_gentle.wav`, `notification_ambient.wav`, `alert_simple.wav`, ... |
+| Primary System Sounds | 15 | `navigation_*.wav`, `state-change_confirm-*.wav`, `ui_tap-variant-*.wav`, ... |
+| Secondary System Sounds | 9 | `alert_error-01..03.wav`, `ui_loading.wav`, `ui_refresh-feed.wav`, ... |
+
+Run `ls sounds/` for the full filename list.
 
 - **Source:** https://m2.material.io/design/sound/sound-resources.html
 - **Archive mirror:** https://archive.org/details/material-design-sound-resources

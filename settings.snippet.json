@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -Command \"(New-Object Media.SoundPlayer 'C:\\Users\\YOUR_USERNAME\\.claude\\sounds\\claude-code-sounds-gbvdm\\notification_ambient.wav').PlaySync()\"",
+            "command": "powershell -NoProfile -Command \"(New-Object Media.SoundPlayer 'C:\\Users\\YOUR_USERNAME\\.claude\\sounds\\claude-code-sounds-gbvdm\\ui_refresh-feed.wav').PlaySync()\"",
             "async": true
           }
         ]

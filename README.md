@@ -4,39 +4,42 @@ Modern notification sounds (Material Design) for **Claude Code** — hear it whe
 
 ## What it does
 
-Configures 4 hooks in `~/.claude/settings.json` that play distinct sounds for each event:
+Configures up to 4 hooks in `~/.claude/settings.json`. Each hook plays a `.wav` of your choice when one of these events fires:
 
-| Event | Sound | Fires when |
-|---|---|---|
-| `PermissionRequest` | `notification_ambient.wav` | Claude asks approval to run a tool |
-| `Notification` | `navigation_backward-selection-minimal.wav` | System calls you (idle, input needed) |
-| `Stop` | `navigation_selection-complete-celebration.wav` | Claude finished its response — your turn |
-| `StopFailure` | `alert_error-02.wav` | Turn ended with an error |
+| Event | Fires when |
+|---|---|
+| `PermissionRequest` | Claude asks approval to run a tool |
+| `Notification` | System calls you (idle, input needed) |
+| `Stop` | Claude finished its response — your turn |
+| `StopFailure` | Turn ended with an error |
 
-All 4 sounds are from Google's [Material Design Sound Resources](https://m2.material.io/design/sound/sound-resources.html) (CC-BY 4.0) — mid-range, no piercing highs.
+The repo ships **40 sounds** from Google's [Material Design Sound Resources](https://m2.material.io/design/sound/sound-resources.html) (CC-BY 4.0) — pick whichever you want per event in [`config.json`](./config.json).
 
 ## Prerequisites
 
 - **Claude Code** ([claude.com/claude-code](https://claude.com/claude-code))
 - **Windows:** PowerShell 5.1+ (ships with Windows)
 - **macOS:** nothing extra (`afplay` is built-in)
-- **Linux:** `paplay` (pulseaudio) or `aplay` (alsa-utils), `jq` for the installer
+- **Linux:** `paplay` (pulseaudio) or `aplay` (alsa-utils), plus `jq` for the installer
 
 ## Install
+
+```bash
+git clone https://github.com/guilhermebvdm/claude-code-sounds-gbvdm.git
+cd claude-code-sounds-gbvdm
+```
+
+(Optional — edit `config.json` first to pick different sounds. See **Customize** below.)
 
 ### Windows
 
 ```powershell
-git clone https://github.com/guilhermebvdm/claude-code-sounds-gbvdm.git
-cd claude-code-sounds-gbvdm
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 ### macOS / Linux
 
 ```bash
-git clone https://github.com/guilhermebvdm/claude-code-sounds-gbvdm.git
-cd claude-code-sounds-gbvdm
 bash install.sh
 ```
 
@@ -44,43 +47,62 @@ bash install.sh
 
 1. Open Claude Code
 2. Type `/hooks` and press Enter → close the menu with Esc (this reloads the config without restarting)
-3. Done — sounds will fire on the next action
+3. Done — sounds will fire on the next event
+
+## Customize
+
+Edit [`config.json`](./config.json) before running the installer. The default mapping is:
+
+```json
+{
+  "events": {
+    "PermissionRequest": "ui_refresh-feed.wav",
+    "Notification": "navigation_backward-selection-minimal.wav",
+    "Stop": "navigation_selection-complete-celebration.wav",
+    "StopFailure": "alert_error-02.wav"
+  }
+}
+```
+
+**Pick a different sound:** change the filename to any `.wav` in [`sounds/`](./sounds/). The installer validates that the file exists before applying.
+
+**Disable an event:** set its value to `null`. The installer skips it.
+
+```json
+{ "events": { "StopFailure": null } }
+```
+
+**Re-run anytime:** running the installer again overwrites the 4 hooks in `settings.json` (other settings are preserved, plus a timestamped backup is created on every run).
+
+## Sound catalog (40 files in `sounds/`)
+
+| Category | Examples |
+|---|---|
+| **Hero** (6) | `hero_decorative-celebration-01..03.wav`, `hero_simple-celebration-01..03.wav` |
+| **Alerts & Notifications** (10) | `alarm_gentle`, `alert_simple`, `alert_high-intensity`, `notification_ambient`, `notification_decorative-01/02`, `notification_simple-01/02`, `notification_high-intensity`, `ringtone_minimal` |
+| **Primary System** (15) | `navigation_*` (backward/forward selection ± minimal, hover-tap, selection-complete-celebration), `state-change_confirm-up/down`, `ui_camera-shutter`, `ui_lock`, `ui_unlock`, `ui_tap-variant-01..04` |
+| **Secondary System** (9) | `alert_error-01..03`, `navigation-cancel`, `navigation_transition-left/right`, `navigation_unavailable-selection`, `ui_loading`, `ui_refresh-feed` |
+
+Run `ls sounds/` to see all filenames, or double-click any `.wav` to preview it.
+
+Want sounds from elsewhere? Drop your own `.wav` in `sounds/` and reference it in `config.json` — the installer accepts any filename it finds there.
 
 ## How it works
 
 The installer:
 
-1. Copies the 4 `.wav` files to `~/.claude/sounds/claude-code-sounds-gbvdm/`
-2. **Merges** the 4 hooks into `~/.claude/settings.json` (preserves everything else)
-3. Creates a backup of settings.json before any change
-
-## Customize sounds
-
-The 4 bundled sounds are just a **minimal curation** — the official Material Design pack has **39 sounds** across 4 categories:
-
-- **Hero Sounds** (celebrations)
-- **Alerts and Notifications**
-- **Primary System Sounds** (UI tap, navigation, lock/unlock)
-- **Secondary System Sounds** (errors, cancel, loading)
-
-Download the full pack (~19 MB, CC-BY 4.0):
-
-```bash
-curl -L -o material-design-sounds.zip "https://archive.org/compress/material-design-sound-resources/formats=WAVE&file=/material-design-sound-resources.zip"
-```
-
-Then point the desired `.wav` path in the `command` field of each hook in `~/.claude/settings.json`. Other free sources:
-
-- [mixkit.co/free-sound-effects/notification](https://mixkit.co/free-sound-effects/notification/) — Slack/Discord style
-- [notificationsounds.com](https://notificationsounds.com/) — "Calm", "Subtle", "Soft" categories
+1. Reads `config.json` and validates that each referenced `.wav` exists in `sounds/`
+2. Copies the entire `sounds/` folder to `~/.claude/sounds/claude-code-sounds-gbvdm/`
+3. Backs up `~/.claude/settings.json` (timestamped)
+4. Merges the resulting hooks into `~/.claude/settings.json` (preserves everything else)
 
 ## Uninstall
 
-Manually edit `~/.claude/settings.json` and remove the 4 blocks under `"hooks"`. The `.wav` files live in `~/.claude/sounds/claude-code-sounds-gbvdm/` — feel free to delete the folder.
+Manually edit `~/.claude/settings.json` and remove the blocks under `"hooks"` you no longer want. Delete `~/.claude/sounds/claude-code-sounds-gbvdm/` to remove the `.wav` files.
 
 ## Manual snippet
 
-If you'd rather not run the installer, copy [`settings.snippet.json`](./settings.snippet.json) and merge it manually into `~/.claude/settings.json` (note: adjust the `.wav` path in each `command` field for your OS).
+If you'd rather not run the installer, copy [`settings.snippet.json`](./settings.snippet.json) and merge it manually into `~/.claude/settings.json` (adjust the `.wav` path in each `command` field for your OS).
 
 ## Credits
 
